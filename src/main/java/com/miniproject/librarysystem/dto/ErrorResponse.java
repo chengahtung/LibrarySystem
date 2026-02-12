@@ -2,12 +2,12 @@ package com.miniproject.librarysystem.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
-import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.Map;
 
 public class ErrorResponse {
-    @Schema(description = "Response status", example = "Failed")
-    private String status;
+    @Schema(description = "Response status", example = "FAILED")
+    private ResponseStatus status;
     @Schema(description = "HTTP status code", example = "400")
     private int statusCode;
     @Schema(description = "Error message", example = "Invalid input")
@@ -17,23 +17,19 @@ public class ErrorResponse {
     @Schema(description = "Exception type", example = "MethodArgumentNotValidException")
     private String exception;
     @Schema(description = "Error timestamp")
-    private Timestamp timestamp;
+    private Instant timestamp;
 
-    public String getStatus() {
+    public ResponseStatus getStatus() {
         return status;
     }
 
-    public void setStatus(String status) {
-        this.status = status;
-    }
+    public void setStatus(ResponseStatus status) { this.status = status;}
 
     public int getStatusCode() {
         return statusCode;
     }
 
-    public void setStatusCode(int statusCode) {
-        this.statusCode = statusCode;
-    }
+    public void setStatusCode(int statusCode) { this.statusCode = statusCode;}
 
     public String getErrorMessage() {
         return errorMessage;
@@ -47,9 +43,7 @@ public class ErrorResponse {
         return errors;
     }
 
-    public void setErrors(Map<String, String> errors) {
-        this.errors = errors;
-    }
+    public void setErrors(Map<String, String> errors) { this.errors = errors;}
 
     public String getException() {
         return exception;
@@ -59,11 +53,7 @@ public class ErrorResponse {
         this.exception = exception;
     }
 
-    public Timestamp getTimestamp() {
-        return timestamp;
-    }
+    public Instant getTimestamp() { return timestamp;}
 
-    public void setTimestamp(Timestamp timestamp) {
-        this.timestamp = timestamp;
-    }
+    public void setTimestamp(Instant timestamp) { this.timestamp = timestamp; }
 }

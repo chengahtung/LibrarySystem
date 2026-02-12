@@ -1,27 +1,33 @@
 package com.miniproject.librarysystem.dto;
 
-import com.miniproject.librarysystem.common.BookInfo;
 import com.miniproject.librarysystem.model.Book;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-public class BookAddOutputDto implements BookInfo {
+public class BookAddOutputDto {
 
-    @Schema(description = "Status of operation", example = "success")
-    private String status;
+    @Schema(description = "Status of operation", example = "SUCCESS")
+    private ResponseStatus status;
 
     @Schema(description = "Operation message", example = "Book added successfully")
     private String message;
 
-    private Book book;
+    @Schema(description = "The added book's details")
+    private BookOutputDto details;
 
-    @Schema(description = "Book details", example = "Book{id=3, title='Pirates of the carribean', author='Jack Sparrow', genre='Horror', createdAt=2025-08-08 03:01:02.6902152, updatedAt=2025-08-08 03:01:02.6902152}")
-    private String details;
+    public BookAddOutputDto() {
+    }
 
-    public String getStatus() {
+    public BookAddOutputDto(Book newBook) {
+        this.details = new BookOutputDto(newBook);
+    }
+
+    // ================= Getters & Setters =================
+
+    public ResponseStatus getStatus() {
         return status;
     }
 
-    public void setStatus(String status) {
+    public void setStatus(ResponseStatus status) {
         this.status = status;
     }
 
@@ -33,40 +39,20 @@ public class BookAddOutputDto implements BookInfo {
         this.message = message;
     }
 
-    public String getDetails() {
+    public BookOutputDto getDetails() {
         return details;
     }
 
-    public void setDetails(String details) {
+    public void setDetails(BookOutputDto details) {
         this.details = details;
-    }
-
-    // Books Info variables
-    @Override
-    public Long getId() {
-        return book.getId();
-    }
-    @Override
-    public String getTitle() {
-        return book.getTitle();
-    }
-    @Override
-    public String getAuthor() {
-        return book.getAuthor();
-    }
-    @Override
-    public String getGenre() {
-        return book.getGenre();
-    }
-
-    public BookAddOutputDto(Book newBook) {
-        this.book = newBook;
-        this.details = book.toString();
     }
 
     @Override
     public String toString() {
-        return this.book.toString();
+        return "BookAddOutputDto{" +
+                "status='" + status + '\'' +
+                ", message='" + message + '\'' +
+                ", details=" + details +
+                '}';
     }
-
 }

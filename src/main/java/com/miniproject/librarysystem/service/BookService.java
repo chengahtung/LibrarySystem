@@ -1,82 +1,137 @@
 package com.miniproject.librarysystem.service;
 
-import com.miniproject.librarysystem.dto.BookAddInputDto;
-import com.miniproject.librarysystem.dto.BookAddOutputDto;
-import com.miniproject.librarysystem.dto.BookListOutputDto;
+import com.miniproject.librarysystem.dto.*;
+import com.miniproject.librarysystem.exception.BookNotFoundException;
 import com.miniproject.librarysystem.model.Book;
-import org.springframework.http.HttpStatus;
+import com.miniproject.librarysystem.repository.BookRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.sql.Timestamp;
 import java.time.Instant;
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicLong;
+import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 @Service
-public class BookService {
-    private final Map<Long, Book> bookStore;
-    private final AtomicLong idGenerator;
-//    private Map<Long, Book> bookStore;
-//    private AtomicLong idGenerator;
+@Transactional
+public class BookService implements IBookService {
 
+    private static final Logger log = LoggerFactory.getLogger(BookService.class);
 
-    public BookService(Map<Long, Book> bookStore, AtomicLong idGenerator) {
-        this.bookStore = bookStore;
-        this.idGenerator = idGenerator;
-        // Initialize 2 books for testing
-        addBook(new Book("Book 1", "Author 1"));
-        addBook(new Book("Book 2", "Author 2"));
+    private final BookRepository bookRepository;
+
+    @Autowired
+    public BookService(BookRepository bookRepository) {
+        this.bookRepository = bookRepository;
     }
 
-
-    // Get all books
+    @Override
+    @Transactional(readOnly = true)
     public List<BookListOutputDto> getAllBooks() {
-        return bookStore.values().stream()
+        return bookRepository.findAll()
+                .stream()
                 .map(BookListOutputDto::new)
                 .collect(Collectors.toList());
     }
 
-    // Get a book by id
-    public Optional<Book> getBook(Long id) {
-        return Optional.ofNullable(bookStore.get(id));
+    // Get book by ID
+    @Override
+    @Transactional(readOnly = true)
+    public BookOutputDto getBook(Long id) {
+        Book book = bookRepository.findById(id)
+                .orElseThrow(() -> {
+                    log.warn("Book not found for id={}", id);
+                    return new BookNotFoundException(id);
+                });
+        return new BookOutputDto(book);
     }
 
-    // Add a new book
-    public Book addBook(Book book) {
-        long id = idGenerator.incrementAndGet();
-        book.setId(id);
-        bookStore.put(id, book);
+    // Get all books with optional filters
+    @Override
+    @Transactional(readOnly = true)
+    public List<BookListOutputDto> getBooks(String title, String author, String genre) {
+        return bookRepository.findByFilters(title, author, genre)
+                .stream()
+                .map(BookListOutputDto::new)
+                .collect(Collectors.toList());
+    }
+
+    // Add a book
+    @Override
+    @Transactional
+    public BookAddOutputDto addBook(BookAddInputDto input) {
+        Book book = createBookFromInput(input);
+        Book savedBook = bookRepository.save(book);
+
+        log.info("New book added: id={}, title='{}', author='{}'",
+                savedBook.getId(), savedBook.getTitle(), savedBook.getAuthor());
+
+        BookAddOutputDto output = new BookAddOutputDto(savedBook);
+        output.setStatus(ResponseStatus.SUCCESS);
+        output.setMessage("New Book added successfully.");
+        return output;
+    }
+
+    // Update a book
+    @Override
+    @Transactional
+    public BookOutputDto updateBook(Long id, BookUpdateInputDto input) {
+        Book existingBook = bookRepository.findById(id)
+                .orElseThrow(() -> {
+                    log.warn("Book not found for update with id={}", id);
+                    return new BookNotFoundException(id);
+                });
+
+        // Update fields if provided
+        if (input.getTitle() != null && !input.getTitle().isBlank()) {
+            existingBook.setTitle(input.getTitle());
+        }
+        if (input.getAuthor() != null && !input.getAuthor().isBlank()) {
+            existingBook.setAuthor(input.getAuthor());
+        }
+        if (input.getGenre() != null && !input.getGenre().isBlank()) {
+            existingBook.setGenre(normalizeGenre(input.getGenre()));
+        }
+
+        existingBook.setUpdatedAt(Instant.now());
+        
+        Book updatedBook = bookRepository.save(existingBook);
+        
+        log.info("Book updated: id={}, title='{}', author='{}'",
+                updatedBook.getId(), updatedBook.getTitle(), updatedBook.getAuthor());
+
+        return new BookOutputDto(updatedBook);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<BookListOutputDto> getBooksPaged(String title, String author, String genre, int page) {
+        Pageable pageable = PageRequest.of(page, 10); // 10 records per page
+        Page<Book> pagedBooks = bookRepository.findByFiltersWithPagination(title, author, genre, pageable);
+        return pagedBooks.map(BookListOutputDto::new);
+    }
+
+
+    private Book createBookFromInput(BookAddInputDto input) {
+        Book book = new Book();
+        book.setTitle(input.getTitle());
+        book.setAuthor(input.getAuthor());
+        book.setGenre(normalizeGenre(input.getGenre()));
+
+        Instant now = Instant.now();
+        book.setCreatedAt(now);
+        book.setUpdatedAt(now);
+
         return book;
     }
 
-    public BookAddOutputDto addBook(BookAddInputDto input) {
-
-        // Validation // Not required
-//        if (input.getTitle() == null || input.getTitle().trim().isEmpty()) {
-//            throw new IllegalArgumentException("Title is required");
-//        }
-//        if (input.getAuthor() == null || input.getAuthor().trim().isEmpty()) {
-//            throw new IllegalArgumentException("Author is required");
-//        }
-
-        // Default genre to "N/A" if not provided or empty
-        String genre = (input.getGenre() == null || input.getGenre().trim().isEmpty()) ? "N/A" : input.getGenre().trim();
-
-        // setting up new book
-        Book newBook = new Book();
-        newBook.setTitle(input.getTitle());
-        newBook.setAuthor(input.getAuthor());
-        newBook.setGenre(genre);
-        newBook.setCreatedAt(Timestamp.from(Instant.now()));
-        newBook.setUpdatedAt(Timestamp.from(Instant.now()));
-        addBook(newBook);   // add new book to bookStore
-
-        // Prepare response DTO
-        BookAddOutputDto output = new BookAddOutputDto(newBook);
-        output.setStatus("success");
-        output.setMessage("New Book added successfully.");
-        return output;
+    private String normalizeGenre(String genre) {
+        return (genre == null || genre.isBlank()) ? "N/A" : genre.trim();
     }
 }

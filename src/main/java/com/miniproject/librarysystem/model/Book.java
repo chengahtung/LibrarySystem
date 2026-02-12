@@ -1,23 +1,27 @@
 package com.miniproject.librarysystem.model;
 
+import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import org.springframework.beans.factory.annotation.Autowired;
 
-import java.sql.Timestamp;
+import java.time.Instant;
 
+@Entity
+@Table(schema = "librarysystem", name = "book")
 public class Book {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     @NotBlank(message = "Title is required")
     private String title;
-    @NotBlank(message = "Title is required")
+    @NotBlank(message = "Author is required")
     private String author;
 
     private String genre;
 
-    private Timestamp createdAt;
+    private Instant createdAt;
 
-    private Timestamp updatedAt;
+    private Instant updatedAt;
 
 
     public Book() {
@@ -60,19 +64,19 @@ public class Book {
         this.author = author;
     }
 
-    public Timestamp getCreatedAt() {
+    public Instant getCreatedAt() {
         return createdAt;
     }
 
-    public void setCreatedAt(Timestamp createdAt) {
+    public void setCreatedAt(Instant createdAt) {
         this.createdAt = createdAt;
     }
 
-    public Timestamp getUpdatedAt() {
+    public Instant getUpdatedAt() {
         return updatedAt;
     }
 
-    public void setUpdatedAt(Timestamp updatedAt) {
+    public void setUpdatedAt(Instant updatedAt) {
         this.updatedAt = updatedAt;
     }
 

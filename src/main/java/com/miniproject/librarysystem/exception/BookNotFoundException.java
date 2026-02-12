@@ -1,7 +1,7 @@
 package com.miniproject.librarysystem.exception;
 
-class BookNotFoundException extends Exception {
-    public BookNotFoundException(String message) {
-        super(message);
+public class BookNotFoundException extends RuntimeException {
+    public BookNotFoundException(Long id) {
+        super("Book with id " + id + " not found");
     }
 }
